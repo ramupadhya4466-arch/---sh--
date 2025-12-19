@@ -1,0 +1,1869 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Shadow Fighter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&amp;family=Orbitron:wght@700;900&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: hidden;
+    }
+    
+    * {
+      font-family: 'Rajdhani', sans-serif;
+    }
+    
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+    
+    .game-container {
+      background: linear-gradient(180deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%);
+    }
+    
+    .arena {
+      background: 
+        linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.8) 100%),
+        radial-gradient(ellipse at center bottom, #1a1a3e 0%, transparent 60%),
+        linear-gradient(180deg, #0f0f1a 0%, #1a1a2e 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .arena::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 30%;
+      background: linear-gradient(180deg, transparent, rgba(99, 102, 241, 0.1));
+      pointer-events: none;
+    }
+    
+    .ground {
+      position: absolute;
+      bottom: 15%;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, transparent, #6366f1, #8b5cf6, #6366f1, transparent);
+      box-shadow: 0 0 20px #6366f1, 0 0 40px #8b5cf6;
+    }
+    
+    .fighter {
+      position: absolute;
+      bottom: 18%;
+      transition: left 0.1s ease-out;
+    }
+    
+    .fighter-body {
+      position: relative;
+      width: 60px;
+      height: 120px;
+    }
+    
+    .shadow-body {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .head {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      position: relative;
+    }
+    
+    .player .head {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      box-shadow: 0 0 15px #3b82f6, inset 0 -3px 6px rgba(0,0,0,0.4);
+    }
+    
+    .enemy .head {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      box-shadow: 0 0 15px #ef4444, inset 0 -3px 6px rgba(0,0,0,0.4);
+    }
+    
+    .eyes {
+      position: absolute;
+      top: 10px;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+    
+    .eye {
+      width: 5px;
+      height: 3px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 5px #fff;
+    }
+    
+    .torso {
+      width: 24px;
+      height: 40px;
+      border-radius: 8px 8px 4px 4px;
+      margin-top: -4px;
+    }
+    
+    .player .torso {
+      background: linear-gradient(180deg, #1e3a5f, #0f172a);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    }
+    
+    .enemy .torso {
+      background: linear-gradient(180deg, #5f1e1e, #2a0f0f);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+    }
+    
+    .arm {
+      position: absolute;
+      width: 10px;
+      height: 35px;
+      border-radius: 5px;
+      top: 32px;
+      transform-origin: top center;
+      transition: transform 0.08s ease-out;
+    }
+    
+    .player .arm {
+      background: linear-gradient(180deg, #2563eb, #1d4ed8);
+    }
+    
+    .enemy .arm {
+      background: linear-gradient(180deg, #dc2626, #b91c1c);
+    }
+    
+    .arm.left {
+      left: 2px;
+    }
+    
+    .arm.right {
+      right: 2px;
+    }
+    
+    .leg {
+      position: absolute;
+      width: 12px;
+      height: 40px;
+      border-radius: 6px;
+      bottom: 0;
+      transform-origin: top center;
+      transition: transform 0.1s ease-out;
+    }
+    
+    .player .leg {
+      background: linear-gradient(180deg, #1e40af, #1e3a8a);
+    }
+    
+    .enemy .leg {
+      background: linear-gradient(180deg, #991b1b, #7f1d1d);
+    }
+    
+    .leg.left {
+      left: 14px;
+    }
+    
+    .leg.right {
+      right: 14px;
+    }
+    
+    /* Attack animations */
+    .fighter.punching .arm.right {
+      transform: rotate(-100deg) translateY(-10px);
+    }
+    
+    .fighter.punching.facing-left .arm.left {
+      transform: rotate(100deg) translateY(-10px);
+    }
+    
+    .fighter.kicking .leg.right {
+      transform: rotate(-80deg);
+    }
+    
+    .fighter.kicking.facing-left .leg.left {
+      transform: rotate(80deg);
+    }
+    
+    .fighter.blocking {
+      opacity: 0.7;
+    }
+    
+    .fighter.blocking .arm.left,
+    .fighter.blocking .arm.right {
+      transform: rotate(0deg) translateX(0);
+    }
+    
+    .fighter.hit {
+      animation: hitShake 0.2s ease-out;
+    }
+    
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    
+    /* Knockback animation */
+    .fighter.knockback-left {
+      animation: knockbackLeft 0.4s ease-out;
+    }
+    
+    .fighter.knockback-right {
+      animation: knockbackRight 0.4s ease-out;
+    }
+    
+    @keyframes knockbackLeft {
+      0% { transform: translateX(0); }
+      30% { transform: translateX(-100px) rotate(-10deg); }
+      60% { transform: translateX(-150px) rotate(-5deg); }
+      100% { transform: translateX(0); }
+    }
+    
+    @keyframes knockbackRight {
+      0% { transform: translateX(0); }
+      30% { transform: translateX(100px) rotate(10deg); }
+      60% { transform: translateX(150px) rotate(5deg); }
+      100% { transform: translateX(0); }
+    }
+    
+    /* Wall hit effect */
+    .wall-hit-effect {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      animation: wallHitAnim 0.5s ease-out forwards;
+    }
+    
+    .wall-hit-effect.left {
+      left: 0;
+    }
+    
+    .wall-hit-effect.right {
+      right: 0;
+    }
+    
+    @keyframes wallHitAnim {
+      0% { opacity: 1; transform: translateY(-50%) scale(0.5); }
+      50% { opacity: 1; transform: translateY(-50%) scale(1.5); }
+      100% { opacity: 0; transform: translateY(-50%) scale(2); }
+    }
+    
+    /* Screen shake when hitting wall */
+    .arena.screen-shake {
+      animation: screenShake 0.3s ease-out;
+    }
+    
+    @keyframes screenShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    
+    .fighter.facing-left .fighter-body {
+      transform: scaleX(-1);
+    }
+    
+    /* Health bars */
+    .health-bar-container {
+      height: 20px;
+      background: rgba(0,0,0,0.6);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.2);
+    }
+    
+    .health-bar {
+      height: 100%;
+      transition: width 0.3s ease-out;
+      border-radius: 8px;
+    }
+    
+    .player-health {
+      background: linear-gradient(90deg, #22c55e, #16a34a);
+      box-shadow: 0 0 10px #22c55e;
+    }
+    
+    .enemy-health {
+      background: linear-gradient(90deg, #ef4444, #dc2626);
+      box-shadow: 0 0 10px #ef4444;
+    }
+    
+    /* Controls */
+    .control-btn {
+      background: rgba(255,255,255,0.1);
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.1s;
+      backdrop-filter: blur(5px);
+    }
+    
+    .control-btn:active, .control-btn.active {
+      background: rgba(255,255,255,0.3);
+      transform: scale(0.95);
+      border-color: rgba(255,255,255,0.6);
+    }
+    
+    .dpad {
+      position: relative;
+      width: 120px;
+      height: 120px;
+    }
+    
+    .dpad-btn {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: rgba(99, 102, 241, 0.3);
+      border: 2px solid rgba(99, 102, 241, 0.6);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .dpad-btn:active {
+      background: rgba(99, 102, 241, 0.6);
+    }
+    
+    .dpad-up { top: 0; left: 50%; transform: translateX(-50%); }
+    .dpad-down { bottom: 0; left: 50%; transform: translateX(-50%); }
+    .dpad-left { left: 0; top: 50%; transform: translateY(-50%); }
+    .dpad-right { right: 0; top: 50%; transform: translateY(-50%); }
+    
+    .action-btn {
+      width: 60px;
+      height: 60px;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .punch-btn {
+      background: rgba(251, 191, 36, 0.3);
+      border-color: rgba(251, 191, 36, 0.6);
+      color: #fbbf24;
+    }
+    
+    .punch-btn:active {
+      background: rgba(251, 191, 36, 0.6);
+    }
+    
+    .kick-btn {
+      background: rgba(236, 72, 153, 0.3);
+      border-color: rgba(236, 72, 153, 0.6);
+      color: #ec4899;
+    }
+    
+    .kick-btn:active {
+      background: rgba(236, 72, 153, 0.6);
+    }
+    
+    .block-btn {
+      background: rgba(34, 197, 94, 0.3);
+      border-color: rgba(34, 197, 94, 0.6);
+      color: #22c55e;
+    }
+    
+    .block-btn:active {
+      background: rgba(34, 197, 94, 0.6);
+    }
+    
+    /* Effects */
+    .hit-effect {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      pointer-events: none;
+      animation: hitEffect 0.3s ease-out forwards;
+    }
+    
+    @keyframes hitEffect {
+      0% { transform: scale(0.5); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+    
+    .combo-text {
+      position: absolute;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 24px;
+      color: #fbbf24;
+      text-shadow: 0 0 10px #fbbf24, 0 0 20px #f59e0b;
+      animation: comboFloat 0.8s ease-out forwards;
+      pointer-events: none;
+    }
+    
+    @keyframes comboFloat {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-50px) scale(1.5); opacity: 0; }
+    }
+    
+    /* Screens */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    
+    .game-btn {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      padding: 16px 48px;
+      border-radius: 12px;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+    }
+    
+    .game-btn:active {
+      transform: scale(0.95);
+      box-shadow: 0 0 30px rgba(99, 102, 241, 0.8);
+    }
+    
+    .level-btn {
+      background: rgba(255,255,255,0.1);
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: all 0.2s;
+      min-width: 70px;
+    }
+    
+    .level-btn .level-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #a5b4fc;
+    }
+    
+    .level-btn .level-name {
+      font-size: 10px;
+      color: #9ca3af;
+      text-transform: uppercase;
+    }
+    
+    .level-btn.selected {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.4), rgba(139, 92, 246, 0.4));
+      border-color: #818cf8;
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+    }
+    
+    .level-btn.selected .level-num {
+      color: #fff;
+    }
+    
+    .level-btn:active {
+      transform: scale(0.95);
+    }
+    
+    /* Touch zones for mobile */
+    .touch-zone {
+      position: absolute;
+      bottom: 0;
+      height: 70%;
+      z-index: 25;
+      display: none;
+    }
+    
+    .touch-zone-left {
+      left: 0;
+      width: 30%;
+    }
+    
+    .touch-zone-right {
+      right: 0;
+      width: 30%;
+    }
+    
+    .touch-zone-attack {
+      left: 30%;
+      width: 40%;
+    }
+    
+    @media (max-width: 768px) {
+      .touch-zone {
+        display: block;
+      }
+      .desktop-controls {
+        display: none !important;
+      }
+    }
+    
+    @media (min-width: 769px) {
+      .mobile-hint {
+        display: none;
+      }
+    }
+    
+    .touch-indicator {
+      position: absolute;
+      pointer-events: none;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      border: 2px solid rgba(255,255,255,0.4);
+      transform: translate(-50%, -50%) scale(0);
+      animation: touchPulse 0.3s ease-out forwards;
+    }
+    
+    @keyframes touchPulse {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+    }
+    
+    .kbd {
+      display: inline-block;
+      padding: 4px 10px;
+      background: linear-gradient(180deg, #374151, #1f2937);
+      border: 1px solid #4b5563;
+      border-radius: 6px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      color: #e5e7eb;
+      box-shadow: 0 2px 0 #111827;
+    }
+    
+    .level-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+    
+    .round-indicator {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 48px;
+      font-weight: 900;
+      color: #fbbf24;
+      text-shadow: 0 0 30px #fbbf24;
+      animation: roundPulse 1s ease-out forwards;
+      z-index: 40;
+    }
+    
+    @keyframes roundPulse {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+    }
+    
+    .special-meter {
+      height: 8px;
+      background: rgba(0,0,0,0.6);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    
+    .special-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      box-shadow: 0 0 10px #fbbf24;
+      transition: width 0.2s;
+    }
+    
+    /* Boss Styles */
+    .player-sword {
+      position: absolute;
+      right: -15px;
+      top: 25px;
+      transform-origin: top center;
+      transition: transform 0.1s ease-out;
+      filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.6));
+    }
+    
+    .fighter.facing-left .player-sword {
+      right: auto;
+      left: -15px;
+    }
+    
+    .fighter.sword-attack .player-sword {
+      animation: playerSwordSlash 0.25s ease-out;
+    }
+    
+    @keyframes playerSwordSlash {
+      0% { transform: rotate(0deg); }
+      30% { transform: rotate(-130deg) translateX(25px); }
+      100% { transform: rotate(0deg); }
+    }
+    
+    .boss-crown {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.8));
+      animation: crownFloat 2s ease-in-out infinite;
+    }
+    
+    @keyframes crownFloat {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-3px); }
+    }
+    
+    .fighter.boss-mode .head {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6) !important;
+      box-shadow: 0 0 20px #7c3aed, inset 0 -3px 6px rgba(0,0,0,0.4) !important;
+    }
+    
+    .fighter.boss-mode .torso {
+      background: linear-gradient(180deg, #4c1d95, #2e1065) !important;
+      box-shadow: 0 0 15px rgba(124, 58, 237, 0.5) !important;
+    }
+    
+    .fighter.boss-mode .arm {
+      background: linear-gradient(180deg, #6d28d9, #5b21b6) !important;
+    }
+    
+    .fighter.boss-mode .leg {
+      background: linear-gradient(180deg, #5b21b6, #4c1d95) !important;
+    }
+    
+    .fighter.sword-slash .boss-sword {
+      animation: swordSlash 0.3s ease-out;
+    }
+    
+    @keyframes swordSlash {
+      0% { transform: rotate(0deg); }
+      30% { transform: rotate(-120deg) translateX(20px); }
+      100% { transform: rotate(0deg); }
+    }
+    
+    .sword-hit-effect {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      pointer-events: none;
+      animation: swordHitEffect 0.4s ease-out forwards;
+    }
+    
+    @keyframes swordHitEffect {
+      0% { transform: scale(0.3) rotate(0deg); opacity: 1; }
+      50% { transform: scale(1.2) rotate(180deg); opacity: 0.8; }
+      100% { transform: scale(2) rotate(360deg); opacity: 0; }
+    }
+    
+    .boss-rage {
+      animation: bossRage 0.5s ease-in-out;
+    }
+    
+    @keyframes bossRage {
+      0%, 100% { filter: brightness(1); }
+      25% { filter: brightness(1.5) hue-rotate(20deg); }
+      50% { filter: brightness(2) hue-rotate(40deg); }
+      75% { filter: brightness(1.5) hue-rotate(20deg); }
+    }
+    
+    /* Jump Animation */
+    .fighter.jumping {
+      animation: jumpAnim 0.5s ease-out;
+    }
+    
+    @keyframes jumpAnim {
+      0% { bottom: 18%; }
+      40% { bottom: 45%; }
+      100% { bottom: 18%; }
+    }
+    
+    /* Teleport Animation */
+    .fighter.teleporting {
+      animation: teleportOut 0.3s ease-in forwards;
+    }
+    
+    .fighter.teleporting-in {
+      animation: teleportIn 0.3s ease-out forwards;
+    }
+    
+    @keyframes teleportOut {
+      0% { opacity: 1; transform: scale(1); filter: blur(0); }
+      50% { opacity: 0.5; transform: scale(1.2); filter: blur(5px) brightness(2); }
+      100% { opacity: 0; transform: scale(0); filter: blur(10px); }
+    }
+    
+    @keyframes teleportIn {
+      0% { opacity: 0; transform: scale(0); filter: blur(10px); }
+      50% { opacity: 0.5; transform: scale(1.2); filter: blur(5px) brightness(2); }
+      100% { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+    
+    .teleport-effect {
+      position: absolute;
+      width: 60px;
+      height: 120px;
+      pointer-events: none;
+      animation: teleportEffect 0.4s ease-out forwards;
+    }
+    
+    @keyframes teleportEffect {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(2); }
+    }
+    
+    .boss-intro {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 45;
+      animation: bossIntroFade 3s ease-out forwards;
+    }
+    
+    @keyframes bossIntroFade {
+      0% { opacity: 1; }
+      70% { opacity: 1; }
+      100% { opacity: 0; pointer-events: none; }
+    }
+    
+    .boss-name-text {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 36px;
+      font-weight: 900;
+      color: #7c3aed;
+      text-shadow: 0 0 30px #7c3aed, 0 0 60px #5b21b6;
+      animation: bossNamePulse 0.5s ease-in-out infinite alternate;
+    }
+    
+    @keyframes bossNamePulse {
+      0% { transform: scale(1); text-shadow: 0 0 30px #7c3aed; }
+      100% { transform: scale(1.05); text-shadow: 0 0 50px #7c3aed, 0 0 80px #5b21b6; }
+    }
+    
+    .warning-text {
+      color: #ef4444;
+      font-size: 14px;
+      margin-top: 10px;
+      animation: warningBlink 0.3s ease-in-out infinite alternate;
+    }
+    
+    @keyframes warningBlink {
+      0% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full w-full overflow-hidden">
+  <div id="game" class="game-container h-full w-full relative flex flex-col"><!-- Start Screen -->
+   <div id="start-screen" class="screen-overlay">
+    <div class="text-center px-6">
+     <h1 id="game-title" class="font-display text-4xl sm:text-5xl text-white mb-2">SHADOW</h1>
+     <h2 class="font-display text-5xl sm:text-6xl text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 mb-6">FIGHTER</h2>
+     <div class="mb-6">
+      <svg class="w-24 h-24 mx-auto" viewbox="0 0 100 100"><circle cx="50" cy="25" r="12" fill="#3b82f6" filter="drop-shadow(0 0 10px #3b82f6)" /> <rect x="42" y="35" width="16" height="30" rx="4" fill="#1e40af" /> <rect x="30" y="38" width="8" height="25" rx="4" fill="#2563eb" transform="rotate(-30 34 38)" /> <rect x="62" y="38" width="8" height="25" rx="4" fill="#2563eb" transform="rotate(30 66 38)" /> <rect x="38" y="65" width="10" height="28" rx="5" fill="#1e3a8a" /> <rect x="52" y="65" width="10" height="28" rx="5" fill="#1e3a8a" />
+      </svg>
+     </div><!-- Level Selection -->
+     <div class="mb-6">
+      <p class="text-gray-300 mb-3 text-lg">Select Level</p>
+      <div class="flex justify-center gap-3 flex-wrap" id="level-select"><button class="level-btn selected" data-level="1"> <span class="level-num">1</span> <span class="level-name">Beginner</span> </button> <button class="level-btn" data-level="2"> <span class="level-num">2</span> <span class="level-name">Fighter</span> </button> <button class="level-btn" data-level="3"> <span class="level-num">3</span> <span class="level-name">Warrior</span> </button> <button class="level-btn" data-level="4"> <span class="level-num">4</span> <span class="level-name">Master</span> </button> <button class="level-btn" data-level="5"> <span class="level-num">⚔️</span> <span class="level-name">BOSS</span> </button>
+      </div>
+     </div><button id="start-btn" class="game-btn mb-4">START FIGHT</button>
+     <div class="text-gray-400 text-sm">
+      <p class="mb-1">📱 Phone: Tap left/right, swipe up to jump</p>
+      <p class="mb-1">💻 Laptop: A/D move, Space/W jump</p>
+      <p class="mb-1">⚔️ Z=Punch, X=Kick, V=Sword, C=Block</p>
+      <p class="text-yellow-400">You have a powerful sword! 🗡️</p>
+     </div>
+    </div>
+   </div><!-- Game Over Screen -->
+   <div id="gameover-screen" class="screen-overlay hidden">
+    <div class="text-center px-6">
+     <h2 id="result-text" class="font-display text-4xl sm:text-5xl mb-4"></h2>
+     <p id="final-score" class="text-2xl text-gray-300 mb-4"></p>
+     <p id="level-complete" class="text-lg text-purple-300 mb-8"></p>
+     <div class="flex flex-col gap-3 items-center"><button id="restart-btn" class="game-btn">FIGHT AGAIN</button> <button id="back-menu-btn" class="text-gray-400 underline text-sm">Back to Level Select</button>
+     </div>
+    </div>
+   </div><!-- HUD -->
+   <header class="relative z-30 p-3 sm:p-4">
+    <div class="flex items-center justify-between gap-4"><!-- Player Health -->
+     <div class="flex-1 max-w-[40%]">
+      <div class="flex items-center gap-2 mb-1"><span id="player-name" class="text-blue-400 font-bold text-sm truncate">PLAYER</span> <span id="player-wins" class="text-xs text-gray-400">0 🏆</span>
+      </div>
+      <div class="health-bar-container">
+       <div id="player-health-bar" class="health-bar player-health" style="width: 100%"></div>
+      </div>
+      <div class="special-meter mt-1">
+       <div id="player-special" class="special-fill" style="width: 0%"></div>
+      </div>
+     </div><!-- Round & Timer -->
+     <div class="text-center">
+      <div class="font-display text-lg text-yellow-400" id="round-display">
+       ROUND 1
+      </div>
+      <div class="font-display text-2xl text-white" id="timer">
+       60
+      </div>
+     </div><!-- Enemy Health -->
+     <div class="flex-1 max-w-[40%]">
+      <div class="flex items-center justify-end gap-2 mb-1"><span id="enemy-wins" class="text-xs text-gray-400">0 🏆</span> <span class="text-red-400 font-bold text-sm">SHADOW</span>
+      </div>
+      <div class="health-bar-container">
+       <div id="enemy-health-bar" class="health-bar enemy-health" style="width: 100%"></div>
+      </div>
+      <div class="special-meter mt-1">
+       <div id="enemy-special" class="special-fill" style="width: 0%"></div>
+      </div>
+     </div>
+    </div>
+   </header><!-- Arena -->
+   <main class="arena flex-1 relative" id="arena">
+    <div class="ground"></div><!-- Touch Zones for Mobile -->
+    <div class="touch-zone touch-zone-left" id="touch-left"></div>
+    <div class="touch-zone touch-zone-attack" id="touch-attack"></div>
+    <div class="touch-zone touch-zone-right" id="touch-right"></div><!-- Effects Container -->
+    <div id="effects-container" class="absolute inset-0 pointer-events-none z-20"></div><!-- Mobile Control Hints -->
+    <div class="mobile-hint absolute bottom-4 left-0 right-0 flex justify-between px-4 text-white/30 text-xs pointer-events-none z-30"><span>◀ TAP LEFT</span> <span>TAP = ATTACK | SWIPE UP = JUMP</span> <span>TAP RIGHT ▶</span>
+    </div><!-- Level indicator -->
+    <div id="level-indicator" class="absolute top-2 left-1/2 -translate-x-1/2 bg-purple-900/80 px-4 py-1 rounded-full text-purple-300 text-sm font-display z-30">
+     LEVEL 1 - BEGINNER
+    </div><!-- Player Fighter -->
+    <div id="player" class="fighter player" style="left: 20%">
+     <div class="fighter-body">
+      <div class="shadow-body">
+       <div class="head">
+        <div class="eyes">
+         <div class="eye"></div>
+         <div class="eye"></div>
+        </div>
+       </div>
+       <div class="torso"></div>
+      </div>
+      <div class="arm left"></div>
+      <div class="arm right"></div>
+      <div class="leg left"></div>
+      <div class="leg right"></div><!-- Player Sword -->
+      <div id="player-sword" class="player-sword">
+       <svg viewbox="0 0 20 80" class="w-5 h-20"><defs>
+         <lineargradient id="playerBlade" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" style="stop-color:#60a5fa" />
+          <stop offset="50%" style="stop-color:#f1f5f9" />
+          <stop offset="100%" style="stop-color:#60a5fa" />
+         </lineargradient>
+         <lineargradient id="playerGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#3b82f6" />
+          <stop offset="100%" style="stop-color:#1d4ed8" />
+         </lineargradient>
+        </defs> <path d="M10 0 L15 60 L10 70 L5 60 Z" fill="url(#playerBlade)" stroke="#1e40af" stroke-width="1" /> <rect x="2" y="58" width="16" height="6" rx="2" fill="url(#playerGlow)" /> <rect x="7" y="64" width="6" height="14" rx="1" fill="#1e3a8a" /> <circle cx="10" cy="78" r="3" fill="url(#playerGlow)" />
+       </svg>
+      </div>
+     </div>
+    </div><!-- Enemy Fighter -->
+    <div id="enemy" class="fighter enemy facing-left" style="left: 65%">
+     <div class="fighter-body">
+      <div class="shadow-body">
+       <div class="head">
+        <div class="eyes">
+         <div class="eye"></div>
+         <div class="eye"></div>
+        </div>
+       </div>
+       <div class="torso"></div>
+      </div>
+      <div class="arm left"></div>
+      <div class="arm right"></div>
+      <div class="leg left"></div>
+      <div class="leg right"></div><!-- Boss Crown -->
+      <div id="boss-crown" class="boss-crown hidden">
+       <svg viewbox="0 0 30 20" class="w-8 h-5"><polygon points="0,20 5,8 10,15 15,0 20,15 25,8 30,20" fill="#fbbf24" stroke="#f59e0b" stroke-width="1" /> <circle cx="15" cy="5" r="2" fill="#ef4444" /> <circle cx="7" cy="12" r="1.5" fill="#3b82f6" /> <circle cx="23" cy="12" r="1.5" fill="#22c55e" />
+       </svg>
+      </div>
+     </div>
+    </div>
+   </main><!-- Controls - Desktop Only -->
+   <footer class="desktop-controls relative z-30 p-3 bg-gradient-to-t from-black/80 to-transparent">
+    <div class="flex items-center justify-center gap-8">
+     <div class="text-center">
+      <div class="flex gap-2 mb-1"><span class="kbd">A</span> <span class="kbd">◀</span>
+      </div><span class="text-gray-500 text-xs">Move Left</span>
+     </div>
+     <div class="text-center">
+      <div class="flex gap-2 mb-1"><span class="kbd">D</span> <span class="kbd">▶</span>
+      </div><span class="text-gray-500 text-xs">Move Right</span>
+     </div>
+     <div class="text-center"><span class="kbd">Z</span> <span class="text-gray-500 text-xs block">Punch</span>
+     </div>
+     <div class="text-center"><span class="kbd">X</span> <span class="text-gray-500 text-xs block">Kick</span>
+     </div>
+     <div class="text-center"><span class="kbd">C</span> <span class="text-gray-500 text-xs block">Block</span>
+     </div>
+     <div class="text-center"><span class="kbd">SPACE</span> <span class="text-gray-500 text-xs block">Jump</span>
+     </div>
+     <div class="text-center"><span class="kbd">V</span> <span class="text-gray-500 text-xs block">Sword</span>
+     </div>
+    </div>
+   </footer>
+  </div>
+  <script>
+    const defaultConfig = {
+      game_title: 'SHADOW',
+      player_name: 'PLAYER'
+    };
+    
+    // Game State
+    const game = {
+      running: false,
+      paused: false,
+      round: 1,
+      timer: 60,
+      timerInterval: null,
+      playerWins: 0,
+      enemyWins: 0,
+      combo: 0,
+      lastHitTime: 0,
+      level: 1,
+      levelNames: ['', 'Beginner', 'Fighter', 'Warrior', 'Master', 'BOSS BATTLE'],
+      isBossLevel: false,
+      bossRageTriggered: false
+    };
+    
+    const player = {
+      x: 20,
+      health: 100,
+      special: 0,
+      attacking: false,
+      blocking: false,
+      facingLeft: false,
+      hitCooldown: false,
+      jumping: false,
+      canJump: true
+    };
+    
+    const enemy = {
+      x: 65,
+      health: 100,
+      special: 0,
+      attacking: false,
+      blocking: false,
+      facingLeft: true,
+      hitCooldown: false,
+      aiTimer: null,
+      difficulty: 1,
+      jumping: false,
+      canJump: true,
+      canTeleport: true,
+      teleporting: false
+    };
+    
+    const movement = {
+      left: false,
+      right: false,
+      speed: 1.5
+    };
+    
+    // DOM Elements
+    const playerEl = document.getElementById('player');
+    const enemyEl = document.getElementById('enemy');
+    const playerHealthBar = document.getElementById('player-health-bar');
+    const enemyHealthBar = document.getElementById('enemy-health-bar');
+    const playerSpecial = document.getElementById('player-special');
+    const enemySpecial = document.getElementById('enemy-special');
+    const timerEl = document.getElementById('timer');
+    const roundDisplay = document.getElementById('round-display');
+    const effectsContainer = document.getElementById('effects-container');
+    const startScreen = document.getElementById('start-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    
+    // Controls Setup
+    function setupControls() {
+      // Mobile Touch Zone Controls
+      const touchLeft = document.getElementById('touch-left');
+      const touchRight = document.getElementById('touch-right');
+      const touchAttack = document.getElementById('touch-attack');
+      
+      let leftInterval, rightInterval;
+      
+      // Touch left zone - move left
+      touchLeft.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (!game.running) return;
+        showTouchIndicator(e.touches[0].clientX, e.touches[0].clientY);
+        movement.left = true;
+        leftInterval = setInterval(() => {
+          if (game.running) movement.left = true;
+        }, 50);
+      }, { passive: false });
+      
+      touchLeft.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        movement.left = false;
+        clearInterval(leftInterval);
+      }, { passive: false });
+      
+      // Touch right zone - move right
+      touchRight.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (!game.running) return;
+        showTouchIndicator(e.touches[0].clientX, e.touches[0].clientY);
+        movement.right = true;
+        rightInterval = setInterval(() => {
+          if (game.running) movement.right = true;
+        }, 50);
+      }, { passive: false });
+      
+      touchRight.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        movement.right = false;
+        clearInterval(rightInterval);
+      }, { passive: false });
+      
+      // Touch center zone - attack
+      let attackToggle = 0;
+      touchAttack.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (!game.running || player.attacking) return;
+        showTouchIndicator(e.touches[0].clientX, e.touches[0].clientY);
+        // Alternate between punch and kick
+        attackToggle = (attackToggle + 1) % 3;
+        if (attackToggle === 2) {
+          // Occasionally block on third tap
+          player.blocking = true;
+          playerEl.classList.add('blocking');
+          setTimeout(() => {
+            player.blocking = false;
+            playerEl.classList.remove('blocking');
+          }, 400);
+        } else {
+          performAttack(attackToggle === 0 ? 'punch' : 'kick');
+        }
+      }, { passive: false });
+      
+      // Keyboard controls for desktop
+      document.addEventListener('keydown', (e) => {
+        if (!game.running) return;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') movement.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') movement.right = true;
+        if (e.key === 'z' || e.key === 'Z') {
+          if (!player.attacking && !player.blocking && !player.jumping) performAttack('punch');
+        }
+        if (e.key === 'x' || e.key === 'X') {
+          if (!player.attacking && !player.blocking && !player.jumping) performAttack('kick');
+        }
+        if (e.key === 'v' || e.key === 'V') {
+          if (!player.attacking && !player.blocking) performAttack('sword');
+        }
+        if (e.key === 'c' || e.key === 'C') {
+          player.blocking = true;
+          playerEl.classList.add('blocking');
+        }
+        if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          e.preventDefault();
+          performJump('player');
+        }
+      });
+      
+      document.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') movement.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') movement.right = false;
+        if (e.key === 'c' || e.key === 'C') {
+          player.blocking = false;
+          playerEl.classList.remove('blocking');
+        }
+      });
+      
+      // Mobile swipe for jump
+      let touchStartY = 0;
+      touchAttack.addEventListener('touchstart', (e) => {
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+      
+      touchAttack.addEventListener('touchend', (e) => {
+        const touchEndY = e.changedTouches[0].clientY;
+        if (touchStartY - touchEndY > 50) {
+          performJump('player');
+        }
+      }, { passive: true });
+      
+      // Level selection
+      const levelBtns = document.querySelectorAll('.level-btn');
+      levelBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          levelBtns.forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          game.level = parseInt(btn.dataset.level);
+        });
+      });
+    }
+    
+    function showTouchIndicator(x, y) {
+      const indicator = document.createElement('div');
+      indicator.className = 'touch-indicator';
+      indicator.style.left = x + 'px';
+      indicator.style.top = y + 'px';
+      document.body.appendChild(indicator);
+      setTimeout(() => indicator.remove(), 300);
+    }
+    
+    function performAttack(type) {
+      player.attacking = true;
+      
+      if (type === 'sword') {
+        playerEl.classList.add('sword-attack');
+        setTimeout(() => {
+          checkHit(type);
+        }, 100);
+        setTimeout(() => {
+          playerEl.classList.remove('sword-attack');
+          player.attacking = false;
+        }, 250);
+      } else {
+        const attackClass = type === 'punch' ? 'punching' : 'kicking';
+        playerEl.classList.add(attackClass);
+        setTimeout(() => {
+          checkHit(type);
+        }, 80);
+        setTimeout(() => {
+          playerEl.classList.remove(attackClass);
+          player.attacking = false;
+        }, 200);
+      }
+    }
+    
+    function performJump(who) {
+      if (who === 'player') {
+        if (!player.canJump || player.jumping) return;
+        player.jumping = true;
+        player.canJump = false;
+        playerEl.classList.add('jumping');
+        
+        setTimeout(() => {
+          playerEl.classList.remove('jumping');
+          player.jumping = false;
+        }, 500);
+        
+        setTimeout(() => {
+          player.canJump = true;
+        }, 700);
+      } else {
+        if (!enemy.canJump || enemy.jumping || enemy.teleporting) return;
+        enemy.jumping = true;
+        enemy.canJump = false;
+        enemyEl.classList.add('jumping');
+        
+        setTimeout(() => {
+          enemyEl.classList.remove('jumping');
+          enemy.jumping = false;
+        }, 500);
+        
+        setTimeout(() => {
+          enemy.canJump = true;
+        }, 700);
+      }
+    }
+    
+    function performTeleport() {
+      if (!enemy.canTeleport || enemy.teleporting || !game.isBossLevel) return;
+      
+      enemy.teleporting = true;
+      enemy.canTeleport = false;
+      
+      // Create teleport effect at current position
+      createTeleportEffect(enemy.x);
+      
+      enemyEl.classList.add('teleporting');
+      
+      setTimeout(() => {
+        // Teleport to random position (preferably behind player)
+        const behindPlayer = player.x < 50 ? player.x + 25 : player.x - 25;
+        const randomOffset = (Math.random() - 0.5) * 20;
+        enemy.x = Math.max(10, Math.min(85, behindPlayer + randomOffset));
+        enemyEl.style.left = `${enemy.x}%`;
+        
+        enemyEl.classList.remove('teleporting');
+        enemyEl.classList.add('teleporting-in');
+        
+        // Create effect at new position
+        createTeleportEffect(enemy.x);
+        
+        setTimeout(() => {
+          enemyEl.classList.remove('teleporting-in');
+          enemy.teleporting = false;
+        }, 300);
+      }, 300);
+      
+      // Cooldown for teleport
+      setTimeout(() => {
+        enemy.canTeleport = true;
+      }, 2500);
+    }
+    
+    function createTeleportEffect(x) {
+      const effect = document.createElement('div');
+      effect.className = 'teleport-effect';
+      effect.style.left = `${x}%`;
+      effect.style.bottom = '18%';
+      effect.innerHTML = `
+        <svg viewBox="0 0 60 120">
+          <ellipse cx="30" cy="100" rx="25" ry="10" fill="#7c3aed" opacity="0.5"/>
+          <rect x="10" y="20" width="40" height="80" rx="5" fill="none" stroke="#a855f7" stroke-width="2" stroke-dasharray="5,5"/>
+          <circle cx="30" cy="60" r="20" fill="none" stroke="#c084fc" stroke-width="2"/>
+        </svg>
+      `;
+      effectsContainer.appendChild(effect);
+      setTimeout(() => effect.remove(), 400);
+    }
+    
+    function checkHit(type) {
+      const distance = Math.abs(player.x - enemy.x);
+      // Sword has longest range, then kick, then punch
+      const hitRange = type === 'sword' ? 22 : (type === 'kick' ? 18 : 15);
+      
+      // Can't hit if enemy is jumping or teleporting
+      if (enemy.jumping || enemy.teleporting) return;
+      
+      if (distance < hitRange && !enemy.hitCooldown) {
+        // Sword does most damage
+        let baseDamage;
+        if (type === 'sword') {
+          baseDamage = 20;
+        } else if (type === 'kick') {
+          baseDamage = 12;
+        } else {
+          baseDamage = 8;
+        }
+        const damage = enemy.blocking ? (type === 'sword' ? 5 : 2) : baseDamage;
+        const now = Date.now();
+        
+        if (now - game.lastHitTime < 800) {
+          game.combo++;
+        } else {
+          game.combo = 1;
+        }
+        game.lastHitTime = now;
+        
+        const totalDamage = damage + Math.floor(game.combo * 1.5);
+        
+        enemy.health = Math.max(0, enemy.health - totalDamage);
+        const maxHealth = game.isBossLevel ? 150 : 100;
+        enemyHealthBar.style.width = `${(enemy.health / maxHealth) * 100}%`;
+        
+        // Boss rage mode when health drops below 30%
+        if (game.isBossLevel && enemy.health < 50 && !game.bossRageTriggered) {
+          game.bossRageTriggered = true;
+          triggerBossRage();
+        }
+        
+        player.special = Math.min(100, player.special + 10);
+        playerSpecial.style.width = `${player.special}%`;
+        
+        if (type === 'sword') {
+          createSwordHitEffect(enemy.x);
+        } else {
+          createHitEffect(enemy.x, type);
+        }
+        
+        if (game.combo > 1) {
+          showCombo(game.combo);
+        }
+        
+        enemyEl.classList.add('hit');
+        enemy.hitCooldown = true;
+        
+        setTimeout(() => {
+          enemyEl.classList.remove('hit');
+          enemy.hitCooldown = false;
+        }, 300);
+        
+        if (enemy.health <= 0) {
+          endRound('player');
+        }
+      }
+    }
+    
+    function createHitEffect(x, type) {
+      const effect = document.createElement('div');
+      effect.className = 'hit-effect';
+      effect.style.left = `${x}%`;
+      effect.style.top = '40%';
+      effect.innerHTML = type === 'punch' ? 
+        '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="#fbbf24" stroke-width="3"/><circle cx="20" cy="20" r="8" fill="#fbbf24"/></svg>' :
+        '<svg viewBox="0 0 40 40"><polygon points="20,5 25,15 35,15 27,23 30,35 20,27 10,35 13,23 5,15 15,15" fill="#ec4899"/></svg>';
+      effectsContainer.appendChild(effect);
+      
+      setTimeout(() => effect.remove(), 300);
+    }
+    
+    function showCombo(count) {
+      const combo = document.createElement('div');
+      combo.className = 'combo-text';
+      combo.textContent = `${count}x COMBO!`;
+      combo.style.left = '50%';
+      combo.style.top = '30%';
+      combo.style.transform = 'translateX(-50%)';
+      effectsContainer.appendChild(combo);
+      
+      setTimeout(() => combo.remove(), 800);
+    }
+    
+    function showRoundText(text) {
+      const indicator = document.createElement('div');
+      indicator.className = 'round-indicator';
+      indicator.textContent = text;
+      document.querySelector('.arena').appendChild(indicator);
+      
+      setTimeout(() => indicator.remove(), 1000);
+    }
+    
+    // Enemy AI - difficulty scales with level
+    function runEnemyAI() {
+      if (!game.running || game.paused || enemy.teleporting) return;
+      
+      const distance = Math.abs(player.x - enemy.x);
+      const attackChance = 0.15 + (game.level * 0.1);
+      const blockChance = 0.1 + (game.level * 0.08);
+      const moveSpeed = 1.5 + (game.level * 0.3);
+      const jumpChance = 0.05 + (game.level * 0.03);
+      const teleportChance = game.isBossLevel ? 0.08 : 0;
+      
+      const shouldAttack = Math.random() < attackChance;
+      const shouldBlock = Math.random() < blockChance && distance < 20;
+      const shouldMove = Math.random() < 0.6;
+      const shouldJump = Math.random() < jumpChance;
+      const shouldTeleport = Math.random() < teleportChance;
+      
+      // Boss teleports when player is attacking with sword
+      if (game.isBossLevel && player.attacking && distance < 25 && enemy.canTeleport) {
+        performTeleport();
+        return;
+      }
+      
+      // Random teleport
+      if (shouldTeleport && enemy.canTeleport) {
+        performTeleport();
+        return;
+      }
+      
+      // Jump to dodge attacks
+      if (shouldJump && player.attacking && distance < 20) {
+        performJump('enemy');
+        return;
+      }
+      
+      // Face player
+      enemy.facingLeft = enemy.x > player.x;
+      if (enemy.facingLeft) {
+        enemyEl.classList.add('facing-left');
+      } else {
+        enemyEl.classList.remove('facing-left');
+      }
+      
+      // Higher levels have smarter blocking
+      if (shouldBlock && distance < 20 && player.attacking) {
+        enemy.blocking = true;
+        enemyEl.classList.add('blocking');
+        setTimeout(() => {
+          enemy.blocking = false;
+          enemyEl.classList.remove('blocking');
+        }, 300 + (game.level * 50));
+      } else if (distance < 15 && shouldAttack && !enemy.attacking) {
+        enemyAttack();
+      } else if (shouldMove) {
+        // Move towards player - smarter movement at higher levels
+        const optimalDistance = 10 + (5 - game.level); // Gets closer at higher levels
+        
+        if (distance > optimalDistance) {
+          if (enemy.x > player.x) {
+            enemy.x = Math.max(10, enemy.x - moveSpeed);
+          } else {
+            enemy.x = Math.min(85, enemy.x + moveSpeed);
+          }
+        } else if (distance < 8 && game.level < 4) {
+          // Lower levels back away more
+          if (enemy.x > player.x) {
+            enemy.x = Math.min(85, enemy.x + moveSpeed);
+          } else {
+            enemy.x = Math.max(10, enemy.x - moveSpeed);
+          }
+        }
+        enemyEl.style.left = `${enemy.x}%`;
+      }
+    }
+    
+    function enemyAttack() {
+      if (enemy.jumping || enemy.teleporting) return;
+      
+      enemy.attacking = true;
+      
+      // Boss doesn't have sword anymore - uses powerful punches/kicks
+      const type = Math.random() > 0.5 ? 'punch' : 'kick';
+      
+      const attackClass = type === 'punch' ? 'punching' : 'kicking';
+      enemyEl.classList.add(attackClass);
+      setTimeout(() => enemyEl.classList.remove(attackClass), Math.max(150, 300 - (game.level * 30)));
+      
+      setTimeout(() => {
+        // Can't hit jumping player
+        if (player.jumping) return;
+        
+        const distance = Math.abs(player.x - enemy.x);
+        const hitRange = type === 'kick' ? 18 : 15;
+        
+        if (distance < hitRange && !player.hitCooldown) {
+          // Kick causes knockback, punch causes damage
+          if (type === 'kick') {
+            // Knockback - no damage!
+            const knockbackDirection = player.x < enemy.x ? 'left' : 'right';
+            const knockbackAmount = 35; // How far to knock back
+            
+            // Calculate new position
+            let newX = knockbackDirection === 'left' 
+              ? player.x - knockbackAmount 
+              : player.x + knockbackAmount;
+            
+            // Check if hitting wall
+            const hitsWall = newX <= 5 || newX >= 80;
+            
+            // Add knockback animation
+            playerEl.classList.add(`knockback-${knockbackDirection}`);
+            playerEl.classList.add('hit');
+            player.hitCooldown = true;
+            
+            // Move player
+            if (knockbackDirection === 'left') {
+              player.x = Math.max(5, newX);
+            } else {
+              player.x = Math.min(80, newX);
+            }
+            playerEl.style.left = `${player.x}%`;
+            
+            // Wall hit effect
+            if (hitsWall) {
+              createWallHitEffect(knockbackDirection);
+              // Screen shake
+              document.getElementById('arena').classList.add('screen-shake');
+              setTimeout(() => {
+                document.getElementById('arena').classList.remove('screen-shake');
+              }, 300);
+            }
+            
+            enemy.special = Math.min(100, enemy.special + 8);
+            enemySpecial.style.width = `${enemy.special}%`;
+            
+            createHitEffect(player.x, type);
+            
+            setTimeout(() => {
+              playerEl.classList.remove(`knockback-${knockbackDirection}`);
+              playerEl.classList.remove('hit');
+              player.hitCooldown = false;
+            }, 400);
+          } else {
+            // Punch - normal damage
+            let baseDamage = 7;
+            if (game.isBossLevel) baseDamage += 5;
+            const levelBonus = game.level * 2;
+            const damage = player.blocking ? 2 : (baseDamage + levelBonus);
+            
+            player.health = Math.max(0, player.health - damage);
+            playerHealthBar.style.width = `${player.health}%`;
+            
+            enemy.special = Math.min(100, enemy.special + 8);
+            enemySpecial.style.width = `${enemy.special}%`;
+            
+            createHitEffect(player.x, type);
+            
+            playerEl.classList.add('hit');
+            player.hitCooldown = true;
+            
+            setTimeout(() => {
+              playerEl.classList.remove('hit');
+              player.hitCooldown = false;
+            }, 300);
+            
+            if (player.health <= 0) {
+              endRound('enemy');
+            }
+          }
+        }
+      }, 100);
+      
+      const recoveryTime = 300 - (game.level * 30);
+      setTimeout(() => {
+        enemy.attacking = false;
+      }, Math.max(150, recoveryTime));
+    }
+    
+    function createSwordHitEffect(x) {
+      const effect = document.createElement('div');
+      effect.className = 'sword-hit-effect';
+      effect.style.left = `${x}%`;
+      effect.style.top = '35%';
+      effect.innerHTML = `
+        <svg viewBox="0 0 80 80">
+          <path d="M40 0 L50 35 L80 40 L50 45 L40 80 L30 45 L0 40 L30 35 Z" fill="#fbbf24" opacity="0.9"/>
+          <path d="M40 15 L45 35 L65 40 L45 45 L40 65 L35 45 L15 40 L35 35 Z" fill="#fff" opacity="0.8"/>
+        </svg>
+      `;
+      effectsContainer.appendChild(effect);
+      
+      setTimeout(() => effect.remove(), 400);
+    }
+    
+    function createWallHitEffect(side) {
+      const effect = document.createElement('div');
+      effect.className = `wall-hit-effect ${side}`;
+      effect.innerHTML = `
+        <svg viewBox="0 0 60 120" class="w-16 h-32">
+          <defs>
+            <radialGradient id="wallGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" style="stop-color:#fbbf24"/>
+              <stop offset="100%" style="stop-color:#f59e0b;stop-opacity:0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="30" cy="60" rx="25" ry="50" fill="url(#wallGlow)" opacity="0.8"/>
+          <line x1="${side === 'left' ? 5 : 55}" y1="20" x2="${side === 'left' ? 25 : 35}" y2="40" stroke="#fff" stroke-width="3" opacity="0.9"/>
+          <line x1="${side === 'left' ? 5 : 55}" y1="60" x2="${side === 'left' ? 20 : 40}" y2="60" stroke="#fff" stroke-width="3" opacity="0.9"/>
+          <line x1="${side === 'left' ? 5 : 55}" y1="100" x2="${side === 'left' ? 25 : 35}" y2="80" stroke="#fff" stroke-width="3" opacity="0.9"/>
+          <circle cx="${side === 'left' ? 10 : 50}" cy="60" r="8" fill="#fbbf24" opacity="0.6"/>
+        </svg>
+      `;
+      effectsContainer.appendChild(effect);
+      
+      setTimeout(() => effect.remove(), 500);
+    }
+    
+    function triggerBossRage() {
+      // Show rage warning
+      const rageText = document.createElement('div');
+      rageText.className = 'round-indicator';
+      rageText.textContent = '⚡ RAGE MODE ⚡';
+      rageText.style.color = '#ef4444';
+      rageText.style.textShadow = '0 0 30px #ef4444';
+      document.querySelector('.arena').appendChild(rageText);
+      setTimeout(() => rageText.remove(), 1500);
+      
+      // Visual effect on boss
+      enemyEl.classList.add('boss-rage');
+      setTimeout(() => enemyEl.classList.remove('boss-rage'), 500);
+      
+      // Increase boss speed and aggression
+      enemy.difficulty = 3;
+      
+      // Restart AI with faster interval
+      clearInterval(enemy.aiTimer);
+      enemy.aiTimer = setInterval(runEnemyAI, 150);
+    }
+    
+    // Game Loop
+    function gameLoop() {
+      if (!game.running || game.paused) return;
+      
+      // Player movement
+      if (movement.left && !player.blocking) {
+        player.x = Math.max(5, player.x - movement.speed);
+      }
+      if (movement.right && !player.blocking) {
+        player.x = Math.min(80, player.x + movement.speed);
+      }
+      
+      // Update facing direction
+      if (player.x < enemy.x) {
+        player.facingLeft = false;
+        playerEl.classList.remove('facing-left');
+      } else {
+        player.facingLeft = true;
+        playerEl.classList.add('facing-left');
+      }
+      
+      playerEl.style.left = `${player.x}%`;
+      
+      requestAnimationFrame(gameLoop);
+    }
+    
+    function startGame() {
+      game.running = true;
+      game.round = 1;
+      game.playerWins = 0;
+      game.enemyWins = 0;
+      game.isBossLevel = game.level === 5;
+      
+      // Set difficulty based on level
+      enemy.difficulty = 0.5 + (game.level * 0.4);
+      enemy.health = game.isBossLevel ? 150 : 100; // Boss has more health
+      
+      // Update level indicator
+      document.getElementById('level-indicator').textContent = 
+        `LEVEL ${game.level} - ${game.levelNames[game.level].toUpperCase()}`;
+      
+      // Setup boss mode visuals
+      const bossCrown = document.getElementById('boss-crown');
+      
+      if (game.isBossLevel) {
+        enemyEl.classList.add('boss-mode');
+        bossCrown.classList.remove('hidden');
+        document.getElementById('level-indicator').style.background = 'linear-gradient(135deg, #7c3aed, #5b21b6)';
+        document.getElementById('level-indicator').style.color = '#fff';
+        enemy.canTeleport = true;
+        showBossIntro();
+      } else {
+        enemyEl.classList.remove('boss-mode');
+        bossCrown.classList.add('hidden');
+        document.getElementById('level-indicator').style.background = '';
+        document.getElementById('level-indicator').style.color = '';
+        enemy.canTeleport = false;
+      }
+      
+      document.getElementById('player-wins').textContent = '0 🏆';
+      document.getElementById('enemy-wins').textContent = '0 🏆';
+      
+      startScreen.classList.add('hidden');
+      gameoverScreen.classList.add('hidden');
+      
+      if (!game.isBossLevel) {
+        startRound();
+      }
+    }
+    
+    function showBossIntro() {
+      const intro = document.createElement('div');
+      intro.className = 'boss-intro';
+      intro.innerHTML = `
+        <div class="text-center">
+          <p class="text-yellow-400 text-lg mb-4">⚠️ WARNING ⚠️</p>
+          <p class="boss-name-text">SHADOW LORD</p>
+          <p class="text-purple-300 text-xl mt-2">THE TELEPORTER</p>
+          <p class="text-gray-400 text-sm mt-2">Can teleport & dodge your attacks!</p>
+          <p class="warning-text">USE YOUR SWORD WISELY!</p>
+        </div>
+      `;
+      document.querySelector('.arena').appendChild(intro);
+      
+      setTimeout(() => {
+        intro.remove();
+        startRound();
+      }, 3000);
+    }
+    
+    function startRound() {
+      player.health = 100;
+      enemy.health = game.isBossLevel ? 150 : 100;
+      player.special = 0;
+      enemy.special = 0;
+      player.x = 20;
+      enemy.x = 65;
+      game.timer = game.isBossLevel ? 90 : 60;
+      game.combo = 0;
+      game.bossRageTriggered = false;
+      
+      // Reset jump and teleport states
+      player.jumping = false;
+      player.canJump = true;
+      enemy.jumping = false;
+      enemy.canJump = true;
+      enemy.teleporting = false;
+      if (game.isBossLevel) enemy.canTeleport = true;
+      
+      playerEl.style.left = `${player.x}%`;
+      enemyEl.style.left = `${enemy.x}%`;
+      playerHealthBar.style.width = '100%';
+      enemyHealthBar.style.width = '100%';
+      playerSpecial.style.width = '0%';
+      enemySpecial.style.width = '0%';
+      timerEl.textContent = game.timer;
+      roundDisplay.textContent = `ROUND ${game.round}`;
+      
+      game.paused = true;
+      showRoundText(`ROUND ${game.round}`);
+      
+      setTimeout(() => {
+        showRoundText('FIGHT!');
+        setTimeout(() => {
+          game.paused = false;
+          gameLoop();
+          startTimer();
+          // AI thinks faster at higher levels
+          const aiSpeed = 600 - (game.level * 80);
+          enemy.aiTimer = setInterval(runEnemyAI, Math.max(200, aiSpeed));
+        }, 800);
+      }, 1000);
+    }
+    
+    function startTimer() {
+      if (game.timerInterval) clearInterval(game.timerInterval);
+      
+      game.timerInterval = setInterval(() => {
+        if (game.paused || !game.running) return;
+        
+        game.timer--;
+        timerEl.textContent = game.timer;
+        
+        if (game.timer <= 0) {
+          const winner = player.health > enemy.health ? 'player' : 
+                        enemy.health > player.health ? 'enemy' : 'draw';
+          endRound(winner);
+        }
+      }, 1000);
+    }
+    
+    function endRound(winner) {
+      game.paused = true;
+      clearInterval(game.timerInterval);
+      clearInterval(enemy.aiTimer);
+      
+      if (winner === 'player') {
+        game.playerWins++;
+        document.getElementById('player-wins').textContent = `${game.playerWins} 🏆`;
+        showRoundText('K.O.!');
+      } else if (winner === 'enemy') {
+        game.enemyWins++;
+        document.getElementById('enemy-wins').textContent = `${game.enemyWins} 🏆`;
+        showRoundText('DEFEATED');
+      } else {
+        showRoundText('DRAW');
+      }
+      
+      setTimeout(() => {
+        if (game.playerWins >= 2) {
+          endGame('player');
+        } else if (game.enemyWins >= 2) {
+          endGame('enemy');
+        } else {
+          game.round++;
+          enemy.difficulty = Math.min(2, enemy.difficulty + 0.2);
+          startRound();
+        }
+      }, 1500);
+    }
+    
+    function endGame(winner) {
+      game.running = false;
+      
+      const resultText = document.getElementById('result-text');
+      const finalScore = document.getElementById('final-score');
+      const levelComplete = document.getElementById('level-complete');
+      
+      if (winner === 'player') {
+        resultText.textContent = game.isBossLevel ? '👑 CHAMPION! 👑' : 'VICTORY!';
+        resultText.className = game.isBossLevel 
+          ? 'font-display text-4xl sm:text-5xl mb-4 text-yellow-400'
+          : 'font-display text-4xl sm:text-5xl mb-4 text-green-400';
+        
+        if (game.isBossLevel) {
+          finalScore.textContent = `You defeated the SHADOW LORD in ${game.round} epic rounds!`;
+          levelComplete.innerHTML = `
+            <span class="text-purple-400">⚔️ BOSS DEFEATED! ⚔️</span><br>
+            <span class="text-yellow-400">You are the TRUE SHADOW MASTER! 👑</span><br>
+            <span class="text-gray-300 text-sm">The legendary sword has been conquered!</span>
+          `;
+        } else {
+          finalScore.textContent = `You defeated Shadow in ${game.round} rounds!`;
+          levelComplete.textContent = `Level ${game.level} (${game.levelNames[game.level]}) Complete! 🏆`;
+          if (game.level < 5) {
+            levelComplete.innerHTML += `<br><span class="text-yellow-400">Try Level ${game.level + 1} next!</span>`;
+          }
+        }
+      } else {
+        resultText.textContent = game.isBossLevel ? '⚔️ SLAIN ⚔️' : 'DEFEATED';
+        resultText.className = 'font-display text-4xl sm:text-5xl mb-4 text-red-400';
+        
+        if (game.isBossLevel) {
+          finalScore.textContent = 'The Shadow Lord\'s sword was too powerful...';
+          levelComplete.innerHTML = `
+            <span class="text-purple-400">The Boss remains undefeated</span><br>
+            <span class="text-gray-400">Train harder and try again!</span>
+          `;
+        } else {
+          finalScore.textContent = 'Shadow has proven stronger this time...';
+          levelComplete.textContent = `Level ${game.level} (${game.levelNames[game.level]})`;
+          if (game.level > 1) {
+            levelComplete.innerHTML += `<br><span class="text-gray-400">Try a lower level to practice</span>`;
+          }
+        }
+      }
+      
+      gameoverScreen.classList.remove('hidden');
+    }
+    
+    // Config handlers
+    async function onConfigChange(config) {
+      const title = config.game_title || defaultConfig.game_title;
+      const playerName = config.player_name || defaultConfig.player_name;
+      
+      document.getElementById('game-title').textContent = title;
+      document.getElementById('player-name').textContent = playerName;
+      document.title = `${title} Fighter`;
+    }
+    
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+    
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['game_title', config.game_title || defaultConfig.game_title],
+        ['player_name', config.player_name || defaultConfig.player_name]
+      ]);
+    }
+    
+    // Event Listeners
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+    document.getElementById('back-menu-btn').addEventListener('click', () => {
+      gameoverScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    });
+    
+    // Initialize
+    setupControls();
+    
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b03ed4bb12b3b7f',t:'MTc2NjExNjEzNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
